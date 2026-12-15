@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Query Optimizer - BFSI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            background: #0f172a;
+            padding: 24px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+        
+        header .subtitle {
+            font-size: 14px;
+            opacity: 0.8;
+            display: flex;
+            gap: 16px;
+        }
+        
+        .badge {
+            display: inline-block;
+            background: #6366f1;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card h2 {
+            font-size: 18px;
+            margin-bottom: 16px;
+            color: #0f172a;
+            border-bottom: 2px solid #6366f1;
+            padding-bottom: 8px;
+        }
+        
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+        }
+        
+        textarea, select, input {
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+            resize: vertical;
+            transition: border-color 0.2s;
+        }
+        
+        textarea:focus, select:focus, input:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+        
+        textarea {
+            min-height: 120px;
+        }
+        
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 8px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .hint {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 4px;
+            font-style: italic;
+        }
+        
+        .output-section {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .output-block {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .output-block h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .output-block p, .output-block pre {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #475569;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+        
+        .output-block pre {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 12px;
+            border-radius: 6px;
+            overflow-x: auto;
+        }
+        
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #6366f1;
+        }
+        
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #e2e8f0;
+            border-top-color: #6366f1;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 4px solid #dc2626;
+            font-size: 13px;
+        }
+        
+        .success {
+            background: #dcfce7;
+            color: #166534;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 4px solid #22c55e;
+            font-size: 13px;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        footer {
+            text-align: center;
+            color: white;
+            font-size: 12px;
+            margin-top: 32px;
+            opacity: 0.9;
+        }
+        
+        footer a {
+            color: #6366f1;
+            text-decoration: none;
+        }
+        
+        footer a:hover {
+            text-decoration: underline;
+        }
+        
+        .full-height {
+            grid-row: 1 / 3;
+        }
+        
+        .section-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 16px;
+            margin-bottom: 8px;
+        }
+        
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+        }
+        
+        .metric:last-child {
+            border-bottom: none;
+        }
+        
+        .metric-label {
+            color: #64748b;
+            font-weight: 500;
+        }
+        
+        .metric-value {
+            color: #0f172a;
+            font-weight: 600;
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 SQL Query Optimizer</h1>
+            <div class="subtitle">
+                <span class="badge">BFSI</span>
+                <span class="badge">Analytics</span>
+                <span>SQL & Query Optimiser</span>
+            </div>
+        </header>
+        
+        <div class="main-grid">
+            <div class="card">
+                <h2>Query Input</h2>
+                <div class="input-section">
+                    <div class="form-group">
+                        <label>SQL Query</label>
+                        <textarea id="sqlQuery" placeholder="Paste your SQL query here...">SELECT o.order_id, o.customer_id, o.order_date, o.total_amount, c.customer_name, c.email, p.product_name, p.category, ol.quantity, ol.unit_price FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN order_lines ol ON o.order_id = ol.order_id JOIN products p ON ol.product_id = p.product_id WHERE o.order_date >= DATE_SUB(NOW(), INTERVAL 90 DAY) AND c.country = 'USA' AND p.category IN ('Electronics', 'Software') ORDER BY o.order_date DESC, o.total_amount DESC;</textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Database Engine</label>
+                        <select id="dbEngine">
+                            <option value="mysql">MySQL 8.0+</option>
+                            <option value="postgresql">PostgreSQL 13+</option>
+                            <option value="mssql">SQL Server 2019+</option>
+                            <option value="oracle">Oracle 19c+</option>
+                        </select>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="form-group">
+                            <label>Orders Table Rows</label>
+                            <input type="text" id="ordersRows" value="10M" placeholder="e.g., 10M, 5000000">
+                        </div>
+                        <div class="form-group">
+                            <label>Customers Table Rows</label>
+                            <input type="text" id="customersRows" value="500K" placeholder="e.g., 500K, 500000">
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="form-group">
+                            <label>Products Table Rows</label>
+                            <input type="text" id="productsRows" value="50K" placeholder="e.g., 50K, 50000">
+                        </div>
+                        <div class="form-group">
+                            <label>Order Lines Table Rows</label>
+                            <input type="text" id="orderLinesRows" value="30M" placeholder="e.g., 30M, 30000000">
+                        </div>
+                    </div>
+                    
+                    <button id="analyzeBtn" onclick="analyzeQuery()">
+                        Analyze Query
+                    </button>
+                    <div class="hint">→ Click to analyze and optimize your SQL query</div>
+                </div>
+            </div>
+            
+            <div class="card full-height">
+                <h2>Analysis Results</h2>
+                <div class="output-section">
+                    <div id="resultsContainer">
+                        <p style="color: #94a3b8; font-size: 13px;">Analysis results will appear here...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card full-width">
+            <h2>Optimized Query & Recommendations</h2>
+            <div class="output-section">
+                <div id="optimizationContainer">
+                    <p style="color: #94a3b8; font-size: 13px;">Optimization details will appear here...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        Powered by Bharat AI · For more information connect <a href="mailto:atulmca@yahoo.com">atulmca@yahoo.com</a>
+    </footer>
+    
+    <script>
+        async function analyzeQuery() {
+            const sqlQuery = document.getElementById('sqlQuery').value.trim();
+            const dbEngine = document.getElementById('dbEngine').value;
+            const ordersRows = document.getElementById('ordersRows').value;
+            const customersRows = document.getElementById('customersRows').value;
+            const productsRows = document.getElementById('productsRows').value;
+            const orderLinesRows = document.getElementById('orderLinesRows').value;
+            
+            if (!sqlQuery) {
+                showError('Please paste a SQL query');
+                return;
+            }
+            
+            const resultsContainer = document.getElementById('resultsContainer');
+            const optimizationContainer = document.getElementById('optimizationContainer');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            
+            resultsContainer.innerHTML = '<div class="loading"><div class="spinner"></div>Analyzing query...</div>';
+            optimizationContainer.innerHTML = '<div class="loading"><div class="spinner"></div>Generating optimizations...</div>';
+            analyzeBtn.disabled = true;
+            
+            const prompt = `You are an expert database performance engineer specializing in SQL query optimization. Analyze the following SQL query and provide detailed optimization recommendations.
+
+Database Engine: ${dbEngine}
+Table Row Counts:
+- orders: ${ordersRows} rows
+- customers: ${customersRows} rows
+- products: ${productsRows} rows
+- order_lines: ${orderLinesRows} rows
+
+SQL Query:
+\`\`\`sql
+${sqlQuery}
+\`\`\`
+
+Please provide:
+
+1. **Plain English Explanation**: What does this query do in simple terms?
+
+2. **Performance Bottlenecks Identified**:
+   - List all missing indexes
+   - Identify full table scans
+   - Highlight inefficient joins
+   - Point out subquery anti-patterns
+   - Note any other performance issues
+
+3. **Optimized Query** (rewritten with all optimizations applied):
+\`\`\`sql
+[Provide the optimized query here]
+\`\`\`
+
+4. **Recommended Indexes** (exact CREATE INDEX statements for ${dbEngine}):
+\`\`\`sql
+[List each index on separate lines]
+\`\`\`
+
+5. **Estimated Performance Improvement**:
+   - Current estimated execution time: X seconds
+   - After optimizations: Y seconds
+   - Order of magnitude improvement: Zx faster
+
+6. **Additional Recommendations**:
+   - Query hints or execution plan suggestions
+   - Partitioning strategies if applicable
+   - Statistics/analyze commands to run
+
+Format your response with clear section headers using ## markdown. Be specific and practical.`;
+            
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-haiku-4-5-20251001',
+                        max_tokens: 2048,
+                        messages: [
+                            {
+                                role: 'user',
+                                content: prompt
+                            }
+                        ]
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`API error: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                const analysisText = data.content[0].text;
+                
+                // Parse sections from response
+                const sections = parseAnalysisResponse(analysisText);
+                
+                resultsContainer.innerHTML = renderSection('Analysis', sections.analysis);
+                optimizationContainer.innerHTML = renderSection('Optimizations', sections.optimizations);
+                
+                analyzeBtn.disabled = false;
+            } catch (error) {
+                resultsContainer.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+                optimizationContainer.innerHTML = `<div class="error">Failed to generate optimizations. Please try again.</div>`;
+                analyzeBtn.disabled = false;
+            }
+        }
+        
+        function parseAnalysisResponse(text) {
+            const sections = {
+                analysis: '',
+                optimizations: ''
+            };
+            
+            const lines = text.split('\n');
+            let currentSection = '';
+            let currentContent = [];
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                
+                if (line.startsWith('## ')) {
+                    if (currentSection && currentContent.length > 0) {
+                        const sectionKey = currentSection.toLowerCase().includes('bottleneck') || currentSection.toLowerCase().includes('explanation') || currentSection.toLowerCase().includes('plain') ? 'analysis' : 'optimizations';
+                        sections[sectionKey] += currentContent.join('\n') + '\n';
+                    }
+                    currentSection = line.replace('## ', '').trim();
+                    currentContent = [line];
+                } else if (line.trim()) {
+                    currentContent.push(line);
+                }
+            }
+            
+            if (currentSection && currentContent.length > 0) {
+                const sectionKey = currentSection.toLowerCase().includes('bottleneck') || currentSection.toLowerCase().includes('explanation') || currentSection.toLowerCase().includes('plain') || currentSection.toLowerCase().includes('performance') ? 'analysis' : 'optimizations';
+                sections[sectionKey] += currentContent.join('\n');
+            }
+            
+            if (!sections.analysis) sections.analysis = text.substring(0, text.length / 2);
+            if (!sections.optimizations) sections.optimizations = text.substring(text.length / 2);
+            
+            return sections;
+        }
+        
+        function renderSection(title, content) {
+            if (!content || !content.trim()) {
+                return `<p style="color: #94a3b8;">No content available</p>`;
+            }
+            
+            let html = '';
+            const lines = content.split('\n');
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                
+                if (line.startsWith('## ')) {
+                    html += `<div class="section-title">${line.replace('##', '').trim()}</div>`;
+                } else if (line.startsWith('```')) {
+                    // Skip code fence markers
+                    continue;
+                } else if (line.match(/^[-*]\s/) || line.match(/^\d+\.\s/)) {
+                    html += `<div style="margin-left: 12px; margin-bottom: 6px; color: #475569; font-size: 13px; line-height: 1.6;">${line}</div>`;
+                } else if (line.trim().startsWith('**') || line.trim().startsWith('###')) {
+                    html += `<div style="margin-top: 8px; margin-bottom: 4px; color: #0f172a; font-weight: 600; font-size: 13px;">${line.replace(/[*#]/g, '').trim()}</div>`;
+                } else if (line.trim()) {
+                    html += `<div style="margin-bottom: 8px; color: #475569; font-size: 13px; line-height: 1.6;">${line}</div>`;
+                }
+            }
+            
+            return html;
+        }
+        
+        function showError(message) {
+            document.getElementById('resultsContainer').innerHTML = `<div class="error">${message}</div>`;
+        }
+    </script>
+</body>
+</html>
